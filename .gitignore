@@ -19,3 +19,6 @@ build-debug/
 
 # Linux
 *.kate-swp
+
+# Some files I want left out intentionally
+cpp/tutorial.cpp
