@@ -62,13 +62,13 @@ class Xoshiro256 {
  * @param bound upper limit (exclusive) for the random number
  * @param rng the Xoshiro256 random engine
  */
-inline uint32_t fastUniform(int32_t bound, Xoshiro256 &rng) {
+inline uint32_t fastUniform(uint32_t bound, Xoshiro256 &rng) {
     assert(bound > 0 && "Bound must be a positive integer");
 
     uint64_t ubound = static_cast<uint64_t>(bound);
     uint64_t x = rng();
-    
-    // Prevents overflow from the 64-bit rng output 
+
+    // Prevents overflow from the 64-bit rng output
     __uint128_t m = static_cast<__uint128_t>(x) * ubound;
     uint64_t l = static_cast<uint64_t>(m);
 
@@ -88,27 +88,29 @@ inline uint32_t fastUniform(int32_t bound, Xoshiro256 &rng) {
  * Wraps fastUniform into a function that generates a random number between:
  * @param min lower bound for the random number
  * @param max upper bound for the random number
- * 
+ *
  * @param rng the xoshiro256 random engine
  */
-inline int32_t fastUniformRange(int32_t min, int32_t max, Xoshiro256 &rng) {
+inline uint32_t fastUniformRange(uint32_t min, uint32_t max, Xoshiro256 &rng) {
     assert(min <= max && "Minimum must be less than or equal to maximum");
-    
-    int32_t range = (max - min) + 1;
 
-    uint32_t randomOffset = fastUniform(range, rng);
-    
-    return min + static_cast<int32_t>(randomOffset);
+    uint32_t span = max - min;
+    if (span == UINT32_MAX) {
+        return static_cast<uint32_t>(rng() >> 32);
+    }
+
+    return min + fastUniform(span + 1, rng);
 }
 
 /**
  * Generates a uniformly-distributed random double in the interval [0, 1).
  * This is useful for probabilistic algorithms and sampling.
- * 
+ *
  * @param rng the xoshiro256 random engine
  * @return a floating point number in [0.0, 1.0)
  */
 inline double fastUniformDouble(Xoshiro256 &rng) {
-    return (rng() >> 11) * 0x1.0p-53;
+    // This should shut up the compiler
+    return static_cast<double>(rng() >> 11) * 0x1.0p-53;
 }
 } // namespace rng
