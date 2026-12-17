@@ -13,26 +13,26 @@ namespace generator {
 /**
  * Calculates the artifact's Crit Value (CV) using the standard formula:
  * Crit DMG + (Crit Rate * 2)
- * 
+ *
  * @param art The artifact object containing the substats to evaluate
- * @return float The total calculated crit value
+ * @return double The total calculated crit value
  */
-inline float calculateCritValue(const Artifact &art) {
-    float critValue = 0.0f;
+inline double calculateCritValue(const Artifact &art) {
+    double critValue = 0.0;
     for(size_t i  = 0; i < art.substatCount; ++i) {
         const auto &sub = art.subStats[i];
-        
+
         if(sub.type == ArtifactSubstat::critDmg)
             critValue += sub.value;
         if(sub.type == ArtifactSubstat::critRate)
-            critValue += sub.value * 2.0f;
+            critValue += sub.value * 2.0;
     }
     return critValue;
 }
 
 /**
  * Selects a random main stat for a given artifact piece based on official drop weights.
- * 
+ *
  * @param pieceType The piece category (Flower, Plume, Sands, Goblet, Circlet).
  * @param rng Reference to the Xoshiro256 random engine.
  * @return ArtifactMainStat The selected main stat.
@@ -45,7 +45,7 @@ inline MainStat generateMainStat(ArtifactSlot pieceType, rng::Xoshiro256 &rng) {
 
     // 3. Initialize a running sum that goes through the weight value/s of the given piece type.
     double sum = 0.0;
-    ArtifactMainStat chosenStat = weights.back().stat; // Fallback default 
+    ArtifactMainStat chosenStat = weights.back().stat; // Fallback default
 
     for(const auto weight : weights) {
         sum += weight.weight;
@@ -64,7 +64,7 @@ inline MainStat generateMainStat(ArtifactSlot pieceType, rng::Xoshiro256 &rng) {
 
 /**
  * Selects a random substat value given the substat.
- * 
+ *
  * @param subStat The subStat category (critDmg, critRate, etc.).
  * @param rng Reference to the Xoshiro256 random engine.
  * @return double The selected substat roll.
@@ -77,7 +77,7 @@ inline double rollSubstatValue(ArtifactSubstat subStat, rng::Xoshiro256 &rng) {
 
 /**
  * Rolls the initial substats for a new artifact drop (handles 3 vs 4 starting lines and prevents duplicate stats).
- * 
+ *
  * @param mainStat The main stat type to ensure it doesn't duplicate into the substat pool.
  * @param rng Reference to the Xoshiro256 random engine.
  * @return Artifact The generated artifact with its initial rolls.
@@ -103,7 +103,7 @@ inline Artifact generateArtifactSubstats(MainStat mainStat, rng::Xoshiro256 &rng
     }
 
     // 4. Determine how many substats to roll
-    int substatCount = isFourLiner? 4 : 3;
+    size_t substatCount = isFourLiner? 4 : 3;
     art.substatCount = substatCount;
 
     // Calculate initial total weight
@@ -113,12 +113,12 @@ inline Artifact generateArtifactSubstats(MainStat mainStat, rng::Xoshiro256 &rng
     }
 
     // 5. Loop to pick each substat
-    for(int i = 0; i < substatCount; ++i) {
+    for(size_t i = 0; i < substatCount; ++i) {
         // Roll random threshold
-        uint32_t roll = rng::fastUniformRange(0, totalWeight - 1, rng);
+        uint32_t roll = (rng::fastUniformRange(0, totalWeight - 1, rng));
         uint32_t sum = 0;
         size_t chosenIndex = 0;
-        
+
         // Find the winning substat
         for(size_t j = 0; j < substatSize; ++j) {
             if(selectedStats[j]) continue;
@@ -132,7 +132,7 @@ inline Artifact generateArtifactSubstats(MainStat mainStat, rng::Xoshiro256 &rng
 
         // Mark as selected so it won't repeat
         selectedStats[chosenIndex] = true;
-        
+
         // Subtract the weight of the chosen stat from the total weight
         auto substatType = distributions::ALL_SUBSTATS[chosenIndex];
         totalWeight -= distributions::getSubStatWeight(substatType);
@@ -148,19 +148,19 @@ inline Artifact generateArtifactSubstats(MainStat mainStat, rng::Xoshiro256 &rng
 }
 
 /**
- * Generates a unique artifact ID, 
- * 
+ * Generates a unique artifact ID,
+ *
  * @param rng Reference to the Xoshiro256 random engine.
  * @return String The generated id with the format "art_[id]".
  */
 inline std::string generateArtifactId(rng::Xoshiro256 &rng) {
-    return "art_" + std::to_string(rng::fastUniformRange(100000000ULL, 999999999ULL, rng));
+    return "art_" + std::to_string(rng::fastUniformRange(100000000U, 999999999U, rng));
 }
 
 /**
- * Generates a complete random 5-star Genshin Impact artifact, 
+ * Generates a complete random 5-star Genshin Impact artifact,
  * including a unique ID, slot, main stat, and randomized substats.
- * 
+ *
  * @param rng Reference to the Xoshiro256 random engine.
  * @return Artifact The fully generated artifact object.
  */
@@ -170,11 +170,11 @@ inline Artifact generateArtifact(rng::Xoshiro256 &rng, int rarity) {
     art.id = generateArtifactId(rng);
     art.slot = static_cast<ArtifactSlot>(rng::fastUniformRange(0, 4, rng));
     art.level = 0;
-    
+
     art.mainStat = generateMainStat(art.slot, rng);
-    
+
     Artifact substatPackage = generateArtifactSubstats(art.mainStat, rng);
-    
+
     art.substatCount = substatPackage.substatCount;
     art.subStats = substatPackage.subStats;
 
@@ -189,7 +189,7 @@ inline Artifact generateArtifact(rng::Xoshiro256 &rng) {
 
 /**
  * Simulates upgrading an artifact level, either adding a new substat or boosting an existing one.
- * 
+ *
  * @param art Reference to the artifact being upgraded.
  * @param rng Reference to the Xoshiro256 random engine.
  */
@@ -197,7 +197,7 @@ inline void upgradeArtifactOnce(Artifact &art, rng::Xoshiro256 &rng) {
     assert(art.level < 20 && "Artifact level must be less than 20");
 
     size_t totalPoolSize = distributions::ALL_SUBSTATS.size();
-    
+
     // Initialize a pool of 10 unselected Substats
     std::array<bool, distributions::ALL_SUBSTATS.size()> selectedStats = {false};
 
@@ -256,7 +256,7 @@ inline void upgradeArtifactOnce(Artifact &art, rng::Xoshiro256 &rng) {
         art.substatCount = 4;
     } else {
         // Case B: Boosting an existing substat (Randomly pick one of the 4 to upgrade)
-        int upgradeIndex = rng::fastUniformRange(0, 3, rng);
+        size_t upgradeIndex = rng::fastUniformRange(0, 3, rng);
         art.subStats[upgradeIndex].value += rollSubstatValue(art.subStats[upgradeIndex].type, rng);
         art.subStats[upgradeIndex].rolls++;
     }
@@ -266,9 +266,9 @@ inline void upgradeArtifactOnce(Artifact &art, rng::Xoshiro256 &rng) {
 }
 
 inline void upgradeToMax(Artifact &art, rng::Xoshiro256 &rng) {
-    // For now we assume that non 5* artifacts are automatically 4* 
+    // For now we assume that non 5* artifacts are automatically 4*
     // As most players are not concerned about 3* - 1* artifacts
-    const int maxLevel = (art.rarity == 5) ? 20 : 16; 
+    const int maxLevel = (art.rarity == 5) ? 20 : 16;
 
     while(art.level < maxLevel) {
         upgradeArtifactOnce(art, rng);
