@@ -95,6 +95,7 @@ inline uint32_t fastUniformRange(uint32_t min, uint32_t max, Xoshiro256 &rng) {
     assert(min <= max && "Minimum must be less than or equal to maximum");
 
     uint32_t span = max - min;
+    // This should happen only when someone calls this function with 0 and UINT32_MAX
     if (span == UINT32_MAX) {
         return static_cast<uint32_t>(rng() >> 32);
     }
