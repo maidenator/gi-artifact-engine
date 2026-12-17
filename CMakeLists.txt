@@ -25,9 +25,17 @@ add_executable(gi_artifact_engine
     cpp/main.cpp
 )
 
+# exclude tutorial
+add_executable(tutorial EXCLUDE_FROM_ALL cpp/tutorial.cpp)
+target_link_libraries(tutorial PRIVATE CLI11::CLI11)
+target_compile_definitions(tutorial PRIVATE
+    GI_VERSION="${PROJECT_VERSION}"
+    GI_APP_NAME="${PROJECT_NAME}")
+
 # record Artifact Engine, CMake and compiler versions
 target_compile_definitions(gi_artifact_engine PRIVATE
     GI_VERSION="${PROJECT_VERSION}"
+    GI_APP_NAME="${PROJECT_NAME}"
     CMAKE_VERSION_USED="${CMAKE_VERSION}"
     COMPILER_VERSION_USED="${CMAKE_CXX_COMPILER_VERSION}"
 )
@@ -59,7 +67,13 @@ add_library(check_headers STATIC EXCLUDE_FROM_ALL cpp/check_headers.cpp)
 target_include_directories(check_headers PRIVATE ${CMAKE_SOURCE_DIR}/cpp)
 target_link_libraries(check_headers PRIVATE nlohmann_json::nlohmann_json)
 if(MSVC)
-    target_compile_options(check_headers PRIVATE /W4)
+    target_compile_options(check_headers PRIVATE /W4 /WX /permissive-)
 else()
-    target_compile_options(check_headers PRIVATE -Wall -Wextra -Wpedantic)
+    target_compile_options(check_headers PRIVATE
+        -Wall -Wextra -Wpedantic -Werror
+        -Wshadow -Wconversion -Wsign-conversion
+        -Wnon-virtual-dtor -Wold-style-cast -Woverloaded-virtual
+        -Wnull-dereference -Wdouble-promotion -Wformat=2
+        -Wimplicit-fallthrough -Wcast-align
+    )
 endif()
