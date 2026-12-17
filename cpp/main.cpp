@@ -1,5 +1,5 @@
 #include "CLI/CLI.hpp"
-#include <CLI/CLI.hpp>
+
 
 #include <compare>
 #include <iostream>
@@ -12,6 +12,8 @@ int main(int argc, char **argv) {
 
     // Stuff starts here
     CLI11_PARSE(app, argc, argv);
-    
-    std::cout << app.get_name();
+
+    std::cout << GI_APP_NAME << "";
+
+    return 0;
 }
